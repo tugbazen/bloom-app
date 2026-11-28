@@ -586,9 +586,6 @@ html:not([data-dark="1"]) body[data-theme="soft"] .welcome-card{background:var(-
   <div class="row" style="gap:6px">
     <button class="btn lav sm hidden" id="topTimerBtn" data-act="goStudyTimer" title="Aktif odak sayacı">⏱ 00:00</button>
     <button class="btn icon soft" data-act="toggleDarkMode" title="Gece / Gündüz modu" aria-label="Gece modu">🌙</button>
-    <button class="btn icon soft" data-act="go" data-page="water" title="Su takibi" aria-label="Su takibi">💧</button>
-    <button class="btn icon soft" data-act="go" data-page="skincare" title="Cilt Bakım Rutini" aria-label="Cilt Bakım Rutini">🧴</button>
-    <button class="btn icon soft" data-act="toggleMoreNav" title="Tüm sayfalar" aria-label="Tüm sayfalar">⋯</button>
   </div>
 </header>
 <main class="main" id="view"></main>
@@ -1397,11 +1394,13 @@ function renderMoreNavSheet() {
   const old = $("#moreNavSheet"); if (old) old.remove();
   if (!UI.moreNav) return;
   const exIcon = curProfileInfo().gender === "male" ? "🏋️‍♂️" : "🧘‍♀️";
+  const showSch = isSchoolModuleEnabled();
+  const moreItems = showSch ? NAV_MOBILE_MORE : NAV_MOBILE_MORE.filter(n => n.p !== "water" && n.p !== "school");
   const sh = document.createElement("div");
   sh.className = "more-sheet-bg"; sh.id = "moreNavSheet";
   sh.innerHTML = `<div class="more-sheet" role="dialog" aria-modal="true" aria-label="Tüm sayfalar">
     <div class="row between"><b style="font-family:var(--serif);font-size:19px;color:#6a4659">Tüm Bölümler 🌷</b><button type="button" class="btn icon soft" data-act="closeMoreNav" aria-label="Kapat">✕</button></div>
-    <div class="more-grid">${NAV_MOBILE_MORE.map(n => `<button type="button" class="more-tile ${UI.page === n.p ? "active" : ""}" data-act="go" data-page="${n.p}"><span class="mi">${n.p === "exercise" ? exIcon : n.e}</span><span>${n.t}</span></button>`).join("")}</div>
+    <div class="more-grid">${moreItems.map(n => `<button type="button" class="more-tile ${UI.page === n.p ? "active" : ""}" data-act="go" data-page="${n.p}"><span class="mi">${n.p === "exercise" ? exIcon : n.e}</span><span>${n.t}</span></button>`).join("")}</div>
   </div>`;
   sh.addEventListener("click", e => { if (e.target === sh) { UI.moreNav = false; renderMoreNavSheet(); } });
   document.body.appendChild(sh);
@@ -1409,16 +1408,22 @@ function renderMoreNavSheet() {
 function renderNav() {
   const L = levelInfo();
   const exIcon = curProfileInfo().gender === "male" ? "🏋️‍♂️" : "🧘‍♀️";
+  const showSch = isSchoolModuleEnabled();
+  const deskNav = showSch ? NAV : NAV.filter(n => n.p !== "school");
+  const mobMain = showSch ? NAV_MOBILE_MAIN : [
+    {p:"home",e:"🏠",t:"Ana"},{p:"routines",e:"🌷",t:"Rutinler"},{p:"nutrition",e:"🥗",t:"Beslenme"},{p:"water",e:"💧",t:"Su"}
+  ];
+  const mobMore = showSch ? NAV_MOBILE_MORE : NAV_MOBILE_MORE.filter(n => n.p !== "water" && n.p !== "school");
   $("#sidebar").innerHTML = `<div class="brand"><div class="logo">🌷</div><div><b>Bloom</b><span>Tuğba'nın Dünyası</span></div></div>
     ${UI.timer ? `<button class="btn lav sm mb-s" id="sideTimerBtn" data-act="goStudyTimer" style="margin:0 8px 8px;justify-content:center">⏱ Odak sayacı: 00:00</button>` : ""}
-    ${NAV.map(n => `<button type="button" class="nav-item ${UI.page === n.p ? "active" : ""}" data-act="go" data-page="${n.p}" ${UI.page === n.p ? 'aria-current="page"' : ""}><span class="ni" aria-hidden="true">${n.e}</span>${n.t}</button>`).join("")}
+    ${deskNav.map(n => `<button type="button" class="nav-item ${UI.page === n.p ? "active" : ""}" data-act="go" data-page="${n.p}" ${UI.page === n.p ? 'aria-current="page"' : ""}><span class="ni" aria-hidden="true">${n.e}</span>${n.t}</button>`).join("")}
     <div class="nav-sep"></div>
     ${NAV_EXTRA.map(n => `<button type="button" class="nav-item ${UI.page === n.p ? "active" : ""}" data-act="go" data-page="${n.p}" ${UI.page === n.p ? 'aria-current="page"' : ""}><span class="ni" aria-hidden="true">${n.p === "exercise" ? exIcon : n.e}</span>${n.t}</button>`).join("")}
     <div class="side-level"><div class="row between"><b style="font-family:var(--serif);color:#8a4766">Seviye ${L.level}</b><span class="tiny muted">${S.xp.total} XP</span></div>
       <div class="progress thin mt-s"><i style="width:${L.pct}%"></i></div><div class="tiny muted mt-s">Sonraki seviyeye ${L.toNext} XP 🌸</div>
       <div class="tiny muted mt-s">${stageInfo().e} ${stageInfo().name}</div></div>`;
-  const isMoreActive = NAV_MOBILE_MORE.some(n => n.p === UI.page);
-  $("#bottomNav").innerHTML = NAV_MOBILE_MAIN.map(n => `<button type="button" class="bn ${UI.page === n.p ? "active" : ""}" data-act="go" data-page="${n.p}" ${UI.page === n.p ? 'aria-current="page"' : ""}><span class="ni" aria-hidden="true">${n.e}</span><span>${n.t}</span></button>`).join("")
+  const isMoreActive = mobMore.some(n => n.p === UI.page);
+  $("#bottomNav").innerHTML = mobMain.map(n => `<button type="button" class="bn ${UI.page === n.p ? "active" : ""}" data-act="go" data-page="${n.p}" ${UI.page === n.p ? 'aria-current="page"' : ""}><span class="ni" aria-hidden="true">${n.e}</span><span>${n.t}</span></button>`).join("")
     + `<button type="button" class="bn ${isMoreActive || UI.moreNav ? "active" : ""}" data-act="toggleMoreNav"><span class="ni" aria-hidden="true">⋯</span><span>Menü</span></button>`;
   $$('.topbar [data-act="go"]').forEach(b => b.classList.toggle("active", b.dataset.page === UI.page));
   const tb = $("#topTimerBtn");
@@ -1463,7 +1468,7 @@ function render() {
   renderNav();
   if (UI.timer) updateTimer();
 }
-function go(p) { UI.page = p; UI.moreNav = false; if (p !== "school") UI.course = null; closeModal(); render(); }
+function go(p) { if (p === "school" && !isSchoolModuleEnabled()) p = "home"; UI.page = p; UI.moreNav = false; if (p !== "school") UI.course = null; closeModal(); render(); }
 
 /* ---------------- ORTAK PARÇALAR ---------------- */
 function checkRow({id, text, time = "", done, isNext = false, act = "toggleTask", attrs = "", del = ""}) {
@@ -1544,6 +1549,10 @@ function ageGroupKeyFor(age) {
   if (a <= 49) return "35-49";
   return "50+";
 }
+function isSchoolModuleEnabled() {
+  if (S && S.settings && typeof S.settings.showSchool === "boolean") return S.settings.showSchool;
+  return (curProfileInfo().age || 21) <= 24;
+}
 function dayTypeMeta() {
   const prof = curProfileInfo();
   const gk = prof.groupKey || ageGroupKeyFor(prof.age);
@@ -1591,7 +1600,7 @@ function pageHome() {
   const name = (prof.name || (localStorage.getItem("bloom_user_name") || "").trim()).trim();
   const greet = h < 6 ? "İyi geceler" : h < 12 ? "Günaydın" : h < 18 ? "İyi günler" : "İyi akşamlar";
   const sunday = dow1(k) === 7;
-  const soon = examsUpcoming(7);
+  const soon = isSchoolModuleEnabled() ? examsUpcoming(7) : [];
   return `<section class="card hero">
       <span class="deco" style="right:24px;top:14px">🌸</span><span class="deco" style="right:90px;bottom:16px;animation-delay:-2s">🦋</span><span class="deco" style="right:180px;top:20px;animation-delay:-4s;font-size:16px">✨</span>
       <div class="hero-grid"><div style="flex:1;min-width:240px"><div class="muted small" style="font-weight:700">${fmtLong(k)}</div><h1>${greet}${name ? ` ${esc(name)}` : ""} 🌿</h1>
@@ -1617,7 +1626,7 @@ function homeToday() {
   const goalsLeft = st.g.filter(g => !g.done);
   const wt = waterTotal(k), meals = mealsOn(k), veg = meals.filter(m => m.veg).length;
   const prot = [...new Set(meals.map(m => (m.protein || "").trim()).filter(Boolean))];
-  const sm = studyMin(k), ex = examsUpcoming(30)[0], rd = readingFor(k, UI.readOff);
+  const sm = studyMin(k), ex = isSchoolModuleEnabled() ? examsUpcoming(30)[0] : null, rd = readingFor(k, UI.readOff);
   const skChecks = d.skinChecks || {};
   const skM = S.skincare.morning || [], skE = S.skincare.evening || [];
   const skMDone = skM.filter(x => skChecks[x.id]).length, skEDone = skE.filter(x => skChecks[x.id]).length;
@@ -1672,18 +1681,18 @@ function homeToday() {
     <div class="card c6" data-widget="movement"><h3>👟 Hareket &amp; Günlük Hedefler</h3>${moveBlock(k)}</div>
     <details class="card c12" ${hasExamSoon ? "open" : ""}>
       <summary style="cursor:pointer;font-family:var(--serif);font-size:17px;font-weight:600;list-style:none;display:flex;align-items:center;justify-content:space-between">
-        <span>🌿 Bahçem (${gi.e} ${gi.name}), Okul &amp; Bugünün Sayfası</span>
+        <span>🌿 Bahçem (${gi.e} ${gi.name})${isSchoolModuleEnabled() ? ", Okul" : ""} &amp; Bugünün Sayfası</span>
         <span class="card-link">Aç / Kapat ▾</span>
       </summary>
       <div class="grid mt">
-        <div class="card c4 tint-cream" style="box-shadow:none"><h3>📚 Ders çalışma<span class="sp"></span><span class="card-link" data-act="go" data-page="school">Okulum →</span></h3>
+        ${isSchoolModuleEnabled() ? `<div class="card c4 tint-cream" style="box-shadow:none"><h3>📚 Ders çalışma<span class="sp"></span><span class="card-link" data-act="go" data-page="school">Okulum →</span></h3>
           <div class="stats"><div class="stat"><b>${sm}</b><span>dk bugün</span></div><div class="stat"><b>${S.study.filter(s => s.date >= weekStart(k)).reduce((a, s) => a + (+s.minutes || 0), 0)}</b><span>dk bu hafta</span></div></div>
           ${ex ? `<div class="row mt" style="flex-wrap:nowrap">${countdown(ex.date)}<div class="small"><b>${esc(ex.name)}</b><div class="muted">${esc(courseName(ex.courseId))}</div></div></div>` : `<div class="small muted mt">Yaklaşan sınav yok 🌿</div>`}
-          <div class="row mt"><button class="btn lav sm" data-act="studyForm">+ Çalışma kaydı</button></div></div>
-        <div class="card c4 lift" style="box-shadow:none"><h3>🌳 Bahçemden<span class="sp"></span><span class="card-link" data-act="go" data-page="garden">Git →</span></h3>
+          <div class="row mt"><button class="btn lav sm" data-act="studyForm">+ Çalışma kaydı</button></div></div>` : ""}
+        <div class="card ${isSchoolModuleEnabled() ? "c4" : "c6"} lift" style="box-shadow:none"><h3>🌳 Bahçemden<span class="sp"></span><span class="card-link" data-act="go" data-page="garden">Git →</span></h3>
           <div class="garden-mini" data-act="go" data-page="garden">${gardenSVG()}</div>
           <div class="row between small mt"><span><b>${gi.e} ${gi.name}</b></span><span class="muted">💧 ${Math.floor(S.garden.bank / 250)} damla</span></div></div>
-        <div class="card c4 tint-lav lift" style="box-shadow:none"><h3>📖 Bugünün Sayfası<span class="sp"></span><span class="tag lav">${esc(rd.cat)}</span></h3>
+        <div class="card ${isSchoolModuleEnabled() ? "c4" : "c6"} tint-lav lift" style="box-shadow:none"><h3>📖 Bugünün Sayfası<span class="sp"></span><span class="tag lav">${esc(rd.cat)}</span></h3>
           <h4 style="font-size:17px;margin-bottom:6px">${esc(rd.title)}</h4><p class="read-prev">${esc(rd.p[0])}</p>
           <div class="row mt"><button class="btn sm" data-act="readOpen" data-id="${rd.id}">Oku 🌷</button><button class="btn soft sm" data-act="readMore">Diğer</button></div></div>
       </div>
@@ -1705,8 +1714,9 @@ function moveBlock(k) {
 }
 function homeTomorrow() {
   const k = addDays(today(), 1), d = dayR(k), dw = dow1(k), plan = S.mealPlan[dw] || {}, dt = dayTypeMeta();
-  const ex = examsUpcoming(10), ml = morningList(k);
-  const rev = S.courses.flatMap(c => c.review.filter(x => x.date === k && !x.done).map(x => ({...x, c: c.name})));
+  const showSch = isSchoolModuleEnabled();
+  const ex = showSch ? examsUpcoming(10) : [], ml = morningList(k);
+  const rev = showSch ? S.courses.flatMap(c => c.review.filter(x => x.date === k && !x.done).map(x => ({...x, c: c.name}))) : [];
   return `<div class="grid">
     <div class="card c6 tint-pink"><h3>🌙 Yarın: ${fmtLong(k)}</h3>
       <div class="row"><span class="chip ${isSchool(k) ? "on" : ""}" data-act="setSchool" data-v="1" data-k="${k}">${dt.activeChip}</span>
@@ -1715,11 +1725,11 @@ function homeTomorrow() {
       <div class="sec-title">☀️ Yarın sabah rutinin (${ml.length} adım · ${isSchool(k) ? dt.activeChip : dt.offChip})</div><div class="small muted">${ml.map(t => esc(t.text)).join(" · ")}</div>
       ${isSchool(k) ? `<div class="note-soft mt">${esc(dt.tomorrowActiveNote)}</div>` : `<div class="note-soft mt">${esc(dt.tomorrowOffNote)}</div>`}</div>
     <div class="card c6"><h3>🎯 Yarın için hedefler</h3>${goalsBlock(k)}</div>
-    <div class="card c6 tint-sage"><h3>🥗 Yarının yemek planı<span class="sp"></span><span class="card-link" data-act="nutPlan">Planı düzenle →</span></h3>
+    <div class="card ${showSch ? "c6" : "c12"} tint-sage"><h3>🥗 Yarının yemek planı<span class="sp"></span><span class="card-link" data-act="nutPlan">Planı düzenle →</span></h3>
       ${PLAN_SLOTS.some(s => plan[s.k]) ? `<div class="kv">${PLAN_SLOTS.map(s => `<b>${s.t}</b><span>${esc(plan[s.k] || "—")}</span>`).join("")}</div>` : emptyBox("🥗", "Yarın için henüz plan yok.", `<button class="btn sage sm" data-act="nutPlan">Plan yap</button>`)}</div>
-    <div class="card c6 tint-cream"><h3>📚 Okul</h3>
+    ${showSch ? `<div class="card c6 tint-cream"><h3>📚 Okul</h3>
       ${rev.length ? `<div class="sec-title">🔁 Yarınki tekrarlar</div>${rev.map(x => `<div class="small">• ${esc(x.text)} <span class="muted">(${esc(x.c)})</span></div>`).join("")}` : ""}
-      ${ex.length ? `<div class="sec-title">📅 Yaklaşan sınavlar</div><div class="list-gap">${ex.map(e => `<div class="row" style="flex-wrap:nowrap">${countdown(e.date)}<div class="small"><b>${esc(e.name)}</b><div class="muted">${esc(courseName(e.courseId))} · ${fmtShort(e.date)}</div></div></div>`).join("")}</div>` : `<div class="small muted">Önümüzdeki 10 günde sınav yok 🌿</div>`}</div>
+      ${ex.length ? `<div class="sec-title">📅 Yaklaşan sınavlar</div><div class="list-gap">${ex.map(e => `<div class="row" style="flex-wrap:nowrap">${countdown(e.date)}<div class="small"><b>${esc(e.name)}</b><div class="muted">${esc(courseName(e.courseId))} · ${fmtShort(e.date)}</div></div></div>`).join("")}</div>` : `<div class="small muted">Önümüzdeki 10 günde sınav yok 🌿</div>`}</div>` : ""}
   </div>`;
 }
 function homeWeek() {
@@ -1768,13 +1778,10 @@ function pageRoutines() {
   const rTab = UI.routineEdit ? "edit" : (UI.routineTab === "passive" ? "passive" : "active");
 
   return `<div class="page-head"><div><h1>Rutinlerim 🌷</h1><p>Bugün aktif olan rutinin ile diğer gün şablonu birbirinden ayrı tutulur; karışıklık olmadan odaklanabilirsin.</p></div>
-    <div class="row"><button class="btn soft" data-act="changeUserName">👤 Yaş &amp; Cinsiyet (${prof.age || 21} · ${gLabel})</button></div></div>
+    <div class="row"><span class="tag">${prof.age || 21} Yaş · ${gLabel}</span></div></div>
     <div class="card mb tint-pink"><div class="row between"><div class="stack" style="gap:8px">
       <div class="lbl">Bugünün Gün Tipi</div><div class="row"><span class="chip ${schoolActive ? "on" : ""}" data-act="setSchool" data-v="1" data-k="${k}">${dt.activeChip}</span><span class="chip ${!schoolActive ? "on" : ""}" data-act="setSchool" data-v="0" data-k="${k}">${dt.offChip}</span></div></div>
       <div class="stack" style="gap:8px"><div class="lbl">Enerji Modu</div><div class="row">${Object.entries(MODES).map(([m, o]) => `<span class="chip ${d.mode === m ? "on" : ""}" data-act="setMode" data-m="${m}" data-k="${k}">${o.e} ${o.t}</span>`).join("")}</div></div></div>
-      <div class="divider"></div>
-      <div class="lbl" style="margin-bottom:6px">✨ Yaş grubuna göre ortalama rutin seç (${gLabel})</div>
-      <div class="row" style="gap:6px">${AGE_ROUTINE_GROUPS.map(g => `<span class="chip ${activeGk === g.k ? "on" : ""}" data-act="applyAgeRoutine" data-age="${g.age}">${g.e} ${g.t}</span>`).join("")}</div>
       ${nxt ? `<div class="row between mt" style="padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.78);border:1px solid var(--pink3)"><div class="small"><b>⏰ Sıradaki Adımın (${esc(nxt.label)}):</b> ${esc(nxt.task.text)}${nxt.task.time ? ` <span class="tag lav">${esc(nxt.task.time)}</span>` : ""}</div><button class="btn sm" data-act="toggleTask" data-id="${nxt.task.id}">✓ Tamamla</button></div>` : `<div class="note-soft mt">✨ Bugünkü tüm sabah ve akşam rutin adımlarını tamamladın!</div>`}
       <div class="note-soft mt-s">${MODES[d.mode].d}</div></div>
     <div class="tabs">
@@ -1807,8 +1814,7 @@ function pageRoutines() {
         <div class="check-list">${st.e.map(t => checkRow({id: t.id, text: t.text, time: t.time, done: d.checks[t.id], isNext: t.id === nextId, del: `<button type="button" class="btn icon sm soft x" data-act="rDel" data-list="evening" data-id="${t.id}" title="Kaldır">✕</button>`})).join("") || emptyBox("🌙", "Bu modda akşam görevi yok.")}</div>
         <form class="inline-form mt" data-form="rAdd"><input type="hidden" name="list" value="evening"><input name="text" placeholder="Akşam rutinine yeni adım ekle…" maxlength="80" required><button class="btn sm" type="submit">+ Ekle</button></form>
         ${st.e.length && st.eDone === st.e.length ? `<div class="note-soft mt">🌙 Akşam rutinin tamam. Tatlı rüyalar Tuğba.</div>` : ""}</div>
-      <div class="card c6"><h3>🎯 Günlük hedefler</h3>${goalsBlock(k)}</div>
-      <div class="card c6"><h3>👟 Bugün hareket</h3>${moveBlock(k)}</div>
+      <div class="card c12"><h3>🎯 Günlük hedefler</h3>${goalsBlock(k)}</div>
     </div>`}`;
 }
 const LVL_LABEL = {1: "Her gün (dinlenme gününde de)", 2: "Yoğun günde de göster", 3: "Sadece normal günde"};
@@ -3249,8 +3255,7 @@ function pageProgress() {
         ${lineChart(series((d, p) => p && p.sleep ? +p.sleep : null), {color: "#ae95d3", fmt: v => v + " sa", empty: "Uyku grafiği için en az 2 kayıt gerekli 🌙"})}</div>
       <div class="card c6"><h3>⚡ Enerji seviyesi (1–5)</h3>
         ${lineChart(series((d, p) => p && p.energy ? +p.energy : null), {color: "#e09f67", fmt: v => v + "/5", empty: "Enerji grafiği için en az 2 kayıt gerekli ✨"})}</div>
-      <div class="card c5"><h3>🏃 Bugünkü hareket</h3>${moveBlock(k)}</div>
-      <div class="card c7"><h3>📝 Kayıt geçmişi<span class="sp"></span><button class="btn sm soft" data-act="progForm">+ Ekle</button></h3>
+      <div class="card c12"><h3>📝 Kayıt geçmişi<span class="sp"></span><button class="btn sm soft" data-act="progForm">+ Ekle</button></h3>
         ${entries.length ? `<div class="list-gap">${entries.slice(0, 15).map(p => `<div class="item-card" style="padding:12px">
           <div class="body"><div class="row between"><b>${fmtLong(p.date)}</b><div class="item-actions"><button class="btn icon sm soft" data-act="progForm" data-id="${p.id}" title="Düzenle">✏️</button><button class="btn icon sm danger" data-act="progDel" data-id="${p.id}" title="Sil">🗑</button></div></div>
           <div class="row mt-s" style="gap:6px">
@@ -3442,18 +3447,17 @@ function pageSettings() {
         <p class="small muted mb">${esc(dt.settingsDesc)}</p>
         <div class="row mb">${[1,2,3,4,5,6,7].map(i => `<span class="chip ${s.schoolDays.includes(i) ? "on" : ""}" data-act="toggleSchoolDay" data-d="${i}">${TR_DAYS[i % 7].slice(0, 3)}</span>`).join("")}</div>
         <button class="btn soft" data-act="openRoutineEdit">✏️ Rutinleri ve vitaminleri düzenle</button>
+        <div class="divider"></div>
+        <label class="row small" style="cursor:pointer"><input type="checkbox" data-act="toggleSchoolModule" ${isSchoolModuleEnabled() ? "checked" : ""}> 📚 Okul, Ders &amp; Sınav modülünü göster (24 yaş ve altı için otomatik açık)</label>
       </div>
       <div class="card c6">
-        <h3>💧 Günlük su hedefi</h3>
-        <form class="row" data-form="waterGoal" style="flex-wrap:nowrap"><div class="field grow"><label>Hedef (ml)</label><input type="number" name="goal" min="500" max="6000" step="50" value="${s.waterGoal}"></div><button class="btn water" type="submit" style="align-self:flex-end">Kaydet</button></form>
-        <div class="divider"></div>
         <h3>🔔 Hatırlatıcı tercihleri</h3>
         <form data-form="notifyPrefs" class="stack">
           <label class="row small" style="cursor:pointer"><input type="checkbox" name="notify" ${s.notify ? "checked" : ""}> Tarayıcı açıkken nazik su & mola hatırlatıcıları göster</label>
           <div class="row" style="flex-wrap:nowrap"><div class="field grow"><label>Sıklık</label><select name="every">${[1,2,3,4].map(h => `<option value="${h}" ${s.notifyEvery == h ? "selected" : ""}>Her ${h} saatte bir</option>`).join("")}</select></div><button class="btn soft" type="submit" style="align-self:flex-end">Kaydet</button></div>
         </form>
       </div>
-      <div class="card c6">
+      ${isSchoolModuleEnabled() ? `<div class="card c6">
         <h3>📚 Derslerim &amp; AKTS<span class="sp"></span><span class="tag lav" id="totalEctsTag">${S.courses.reduce((a, c) => a + (+c.ects || 3), 0)} AKTS</span></h3>
         <form class="row mb" data-form="quickCourse" style="flex-wrap:nowrap;gap:8px"><input name="name" placeholder="Yeni ders adı…" required maxlength="80" class="grow"><input type="number" name="ects" step="0.5" min="0.5" max="30" value="3" title="AKTS" aria-label="AKTS" style="width:72px;text-align:center"><button class="btn sm" type="submit">+ Ekle</button></form>
         <div class="list-gap">${S.courses.map(c => `<div class="item-tile" style="gap:8px"><span class="grow" style="min-width:0"><b>${esc(c.name)}</b></span><label class="tiny muted" style="white-space:nowrap">AKTS</label><input type="number" step="0.5" min="0.5" max="30" value="${esc(c.ects ?? 3)}" data-chg="courseEcts" data-id="${c.id}" aria-label="${esc(c.name)} AKTS" style="width:66px;padding:5px 8px;font-size:13px;text-align:center"><button class="btn icon sm soft" data-act="courseForm" data-id="${c.id}" title="Düzenle">✏️</button><button class="btn icon sm danger" data-act="courseDel" data-id="${c.id}" title="Sil">🗑</button></div>`).join("") || `<div class="small muted">Henüz ders yok.</div>`}</div>
@@ -3464,7 +3468,7 @@ function pageSettings() {
           <div class="field grow"><label>Geçme notum (1–100)</label><input type="number" name="passGrade" min="1" max="100" step="0.5" value="${passGrade()}" required placeholder="örn. 60"></div>
           <button class="btn sm" type="submit" style="align-self:flex-end">Kaydet</button>
         </form>
-      </div>
+      </div>` : ""}
       <div class="card c6">
         <h3>🥗 Yemek tercihleri</h3>
         <form data-form="foodPrefs" class="stack">
@@ -3490,9 +3494,6 @@ function pageSettings() {
             ${(s.aiKey || "").trim() ? `<button type="button" class="btn danger sm" data-act="clearAiKey">Sil</button>` : ""}
           </div>
         </form>
-        <div class="divider"></div>
-        <h3>🌤️ Bahçe gökyüzü</h3>
-        <p class="small muted">Bahçen günün saatine göre otomatik aydınlanır ve kararır. Şu an: <b>${gardenThemeForTime().e} ${esc(gardenThemeForTime().n)}</b> (${nowTime()})</p>
       </div>
       <div class="card c12 tint-lav">
         <h3>💾 Yedekleme, güncelleme &amp; veri yönetimi<span class="sp"></span><span class="tag sage">Sürüm v${esc(APP_VERSION)}</span></h3>
@@ -3679,15 +3680,14 @@ function pageSkincare() {
   const disclaimerText = (skRecInfo && skRecInfo.disclaimer) || "Bu öneriler genel bakım rehberidir; dermatolojik tanı veya tıbbi tedavi yerine geçmez.";
 
   return `<div class="page-head"><div><h1>Cilt Bakım Rutini 🧴</h1><p>Yaş, cinsiyet ve isteğe bağlı cilt profiline göre hazırlanan bakım sıran; dilediğin ürünü ekleyip çıkarabilirsin.</p></div>
-      <div class="row" style="gap:8px"><button class="btn lav" data-act="skinProfileForm">🧬 Cilt Profilim (İsteğe bağlı)</button><button class="btn soft" data-act="changeUserName">👤 Yaş &amp; Cinsiyet (${prof.age || 21} · ${gLabel})</button><button class="btn ${UI.skinEdit ? "" : "soft"}" data-act="skinEdit">${UI.skinEdit ? "✓ Düzenlemeyi bitir" : "✏️ Sırayı düzenle"}</button><button class="btn" data-act="skinForm">+ Ürün ekle</button></div></div>
+      <div class="row" style="gap:8px"><button class="btn lav" data-act="skinProfileForm">🧬 Cilt Profilim</button><button class="btn ${UI.skinEdit ? "" : "soft"}" data-act="skinEdit">${UI.skinEdit ? "✓ Düzenlemeyi bitir" : "✏️ Sırayı düzenle"}</button><button class="btn" data-act="skinForm">+ Ürün ekle</button></div></div>
     <div class="card mb tint-pink">
       <div class="stats">
         <div class="stat"><b>${mDone}/${mList.length}</b><span>☀️ sabah rutini</span></div>
         <div class="stat"><b>${eDone}/${eList.length}</b><span>🌙 akşam rutini</span></div>
       </div>
       <div class="divider"></div>
-      <div class="lbl" style="margin-bottom:6px">✨ Yaşa &amp; cinsiyete göre cilt bakım rutini seç (${esc(skinBadge)} · ${gLabel})</div>
-      <div class="row" style="gap:6px">${AGE_ROUTINE_GROUPS.map(g => `<span class="chip ${activeGk === g.k ? "on" : ""}" data-act="applyAgeRoutine" data-age="${g.age}">${g.e} ${g.t}</span>`).join("")}</div>
+      <div class="small muted">✨ Aktif bakım profili: <b>${esc(skinBadge)}</b> · ${prof.age || 21} Yaş · ${gLabel}</div>
       <div class="note-soft mt"><b>💡 Neden bu adımlar önerildi?</b> ${esc(whyText)}</div>
       <div class="tiny muted mt-s">🛡️ <b>Sınırlar &amp; Güven Notu:</b> ${esc(disclaimerText)}</div>
     </div>
@@ -3896,7 +3896,7 @@ function pageExercise() {
   const goalPct = Math.min(100, Math.round(weekMin / targetMin * 100));
   const headEmoji = prof.gender === "male" ? "🏋️‍♂️" : "🧘‍♀️";
   return `<div class="page-head"><div><h1>Egzersizim ${headEmoji}</h1><p>Yaşına ve cinsiyetine göre haftalık egzersiz programın hazır; günlük hareketini kaydet ve tablonda gör.</p></div>
-      <div class="row" style="gap:8px"><button class="btn soft" data-act="changeUserName">👤 Yaş &amp; Cinsiyet (${prof.age || 21} · ${gLabel})</button><button class="btn soft" data-act="exPlanForm">+ Programa ekle</button><button class="btn" data-act="exLogForm">+ Egzersiz kaydet</button></div></div>
+      <div class="row" style="gap:8px"><button class="btn soft" data-act="exPlanForm">+ Programa ekle</button><button class="btn" data-act="exLogForm">+ Egzersiz kaydet</button></div></div>
     <div class="card mb tint-sage">
       <div class="stats">
         <div class="stat"><b>${todayMin} dk</b><span>bugün hareket</span></div>
@@ -3906,9 +3906,7 @@ function pageExercise() {
       </div>
       <div class="row between mt small"><span class="muted">Haftalık hareket hedefi (${targetMin} dk · ${esc(exBadge)})</span><b>%${goalPct}</b></div>
       <div class="progress sage thin mt-s"><i style="width:${goalPct}%"></i></div>
-      <div class="divider"></div>
-      <div class="lbl" style="margin-bottom:6px">✨ Yaşa &amp; cinsiyete göre haftalık egzersiz programı seç (${esc(exBadge)} · ${gLabel})</div>
-      <div class="row" style="gap:6px">${AGE_ROUTINE_GROUPS.map(g => `<span class="chip ${activeGk === g.k ? "on" : ""}" data-act="applyAgeRoutine" data-age="${g.age}">${g.e} ${g.t}</span>`).join("")}</div>
+      <div class="tiny muted mt-s">✨ Profil: <b>${esc(exBadge)}</b> · ${prof.age || 21} Yaş · ${gLabel}</div>
     </div>
     <div class="tabs">
       <div class="tab ${tab === "today" ? "active" : ""}" data-act="exTab" data-t="today">☀️ Bugün</div>
@@ -4338,6 +4336,7 @@ document.addEventListener("click", ev => {
     }
     case "setPalette": S.settings.palette = ds.p || "rose"; save(); render(); toast("Tema paleti güncellendi 🎨"); break;
     case "toggleDarkMode": S.settings.darkMode = !S.settings.darkMode; save(); render(); break;
+    case "toggleSchoolModule": S.settings.showSchool = !isSchoolModuleEnabled(); save(); render(); toast(S.settings.showSchool ? "Okul modülü açıldı 📚" : "Okul modülü gizlendi"); break;
     case "skinProfileForm": openModal("🧬 Cilt Profilim (İsteğe bağlı)", skinProfileFormHTML()); break;
     case "applyAgeRoutine": {
       const prof = curProfileInfo();
