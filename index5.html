@@ -65,6 +65,23 @@
 [data-dark="1"] .btn.soft{background:var(--pink2);color:var(--text)}
 [data-dark="1"] .tab.active{background:var(--pink2);color:var(--text)}
 [data-dark="1"] .cbox{background:#1B161A}
+[data-dark="1"] .sec-title,[data-dark="1"] .plan-grid .pd,[data-dark="1"] .wday .dd,[data-dark="1"] .reading .msg,[data-dark="1"] .read-prev,[data-dark="1"] .cal-row b,[data-dark="1"] .countdown,[data-dark="1"] .welcome-card .lead,[data-dark="1"] .welcome-card .wtext{color:var(--text)}
+[data-dark="1"] .tabs{background:var(--pink1)}
+[data-dark="1"] .tab{color:var(--muted)}
+[data-dark="1"] .chip.on{background:var(--pink2);color:var(--text)}
+[data-dark="1"] .btn.lav,[data-dark="1"] .tag.lav,[data-dark="1"] .macro-pill,[data-dark="1"] .ai-badge{background:var(--lav);color:var(--text)}
+[data-dark="1"] .btn.sage,[data-dark="1"] .tag.sage{background:var(--sage);color:var(--text)}
+[data-dark="1"] .tag,[data-dark="1"] .food-qbtn{background:var(--pink2);color:var(--text)}
+[data-dark="1"] .tag.cream{background:var(--cream);color:var(--text)}
+[data-dark="1"] .tag.blue{background:#1d3242;color:#b8e1f5}
+[data-dark="1"] .tag.red,[data-dark="1"] .btn.danger{background:#47222b;color:#f5b7c2}
+[data-dark="1"] .st-0{background:rgba(255,255,255,.04)!important}
+[data-dark="1"] .st-1{background:rgba(224,159,103,.16)!important}
+[data-dark="1"] .st-2{background:rgba(141,181,133,.18)!important}
+[data-dark="1"] .st-3{background:rgba(214,139,170,.16)!important}
+[data-dark="1"] .glass-pct{color:#c9e8f7;text-shadow:none}
+[data-dark="1"] .welcome{background:rgba(24,19,23,.94)}
+[data-dark="1"] .welcome-card{background:#261F25;border-color:var(--line)}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
 body{font-family:var(--sans);background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
@@ -978,7 +995,7 @@ function chooseTheme(theme) {
   toast(`${AVAILABLE_THEMES[theme].label} teması uygulandı ✨`);
 }
 const UI = {page: "home", homeTab: "today", nutTab: "day", nutDate: null, schoolTab: "courses", course: null, courseTab: "general",
-  calY: null, calM: null, jDate: null, routineTab: "active", routineEdit: false, skinTab: "morning", skinEdit: false, exTab: "today", exWeek: null, settingsTab: "appearance", gardenPhase: null, gardenHour: null, readOff: 0, curDay: null, suggest: null, timer: null, showQ: true, photo: null, welcomeShown: false, foodResList: [], foodSearchTimer: null, moreNav: false};
+  calY: null, calM: null, jDate: null, routineTab: "active", routineEdit: false, skinTab: "morning", skinEdit: false, exTab: "today", exWeek: null, settingsTab: "appearance", progAll: false, gardenPhase: null, gardenHour: null, readOff: 0, curDay: null, suggest: null, timer: null, showQ: true, photo: null, welcomeShown: false, foodResList: [], foodSearchTimer: null, moreNav: false};
 
 function load() {
   let p = null;
@@ -1195,19 +1212,26 @@ function confettiBurst(x, y, n = 14) {
 const centerOf = el => { if (!el) return null; const b = el.getBoundingClientRect(); return {x: b.left + Math.min(30, b.width / 2), y: b.top + b.height / 2}; };
 
 /* ---------------- MODAL ---------------- */
-let confirmCb = null;
+let confirmCb = null, prevFocusEl = null;
 function openModal(title, body, opts = {}) {
+  const prev = document.activeElement;
   closeModal();
+  prevFocusEl = prev && typeof prev.focus === "function" ? prev : null;
   const bg = document.createElement("div"); bg.className = "modal-bg"; bg.id = "modal";
   bg.innerHTML = `<div class="modal ${opts.wide ? "wide" : ""}" role="dialog" aria-modal="true"><div class="modal-head"><h2>${title}</h2><button type="button" class="btn icon soft" data-act="closeModal" aria-label="Kapat">✕</button></div><div class="modal-body">${body}</div></div>`;
   bg.addEventListener("mousedown", e => { if (e.target === bg) closeModal(); });
   document.body.appendChild(bg);
   document.body.style.overflow = "hidden";
   const mb = bg.querySelector(".modal-body"); if (mb) mb.scrollTop = 0;
-  const f = bg.querySelector("input:not([type=hidden]):not([type=checkbox]):not([type=file]),textarea");
+  const f = bg.querySelector("input:not([type=hidden]):not([type=checkbox]):not([type=file]),textarea,button");
   if (f && window.innerWidth > 680 && !opts.noFocus) setTimeout(() => f.focus(), 50);
 }
-function closeModal() { const m = $("#modal"); if (m) m.remove(); document.body.style.overflow = ""; UI.photo = null; }
+function closeModal() {
+  const m = $("#modal"); if (m) m.remove();
+  document.body.style.overflow = ""; UI.photo = null;
+  if (prevFocusEl && document.contains(prevFocusEl)) { try { prevFocusEl.focus(); } catch (e) {} }
+  prevFocusEl = null;
+}
 function confirmBox(msg, cb, yes = "Evet") {
   confirmCb = cb;
   openModal("Emin misin? 🌷", `<p>${msg}</p><div class="modal-foot"><button class="btn soft" data-act="closeModal">Vazgeç</button><button class="btn danger" data-act="confirmYes">${yes}</button></div>`);
@@ -3261,7 +3285,7 @@ function pageProgress() {
       <div class="card c6"><h3>⚡ Enerji seviyesi (1–5)</h3>
         ${lineChart(series((d, p) => p && p.energy ? +p.energy : null), {color: "#e09f67", fmt: v => v + "/5", empty: "Enerji grafiği için en az 2 kayıt gerekli ✨"})}</div>
       <div class="card c12"><h3>📝 Kayıt geçmişi<span class="sp"></span><button class="btn sm soft" data-act="progForm">+ Ekle</button></h3>
-        ${entries.length ? `<div class="list-gap">${entries.slice(0, 15).map(p => `<div class="item-card" style="padding:12px">
+        ${entries.length ? `<div class="list-gap">${(UI.progAll ? entries : entries.slice(0, 15)).map(p => `<div class="item-card" style="padding:12px">
           <div class="body"><div class="row between"><b>${fmtLong(p.date)}</b><div class="item-actions"><button class="btn icon sm soft" data-act="progForm" data-id="${p.id}" title="Düzenle">✏️</button><button class="btn icon sm danger" data-act="progDel" data-id="${p.id}" title="Sil">🗑</button></div></div>
           <div class="row mt-s" style="gap:6px">
             ${p.weight ? `<span class="tag">${esc(p.weight)} kg</span>` : ""}
@@ -3274,7 +3298,7 @@ function pageProgress() {
             ${p.sleep ? `<span class="tag cream">🌙 ${esc(p.sleep)} sa</span>` : ""}
             ${p.energy ? `<span class="tag cream">⚡ ${esc(p.energy)}/5</span>` : ""}
           </div>
-          ${p.note ? `<div class="small muted mt-s">💭 ${esc(p.note)}</div>` : ""}</div></div>`).join("")}</div>`
+          ${p.note ? `<div class="small muted mt-s">💭 ${esc(p.note)}</div>` : ""}</div></div>`).join("")}</div>${entries.length > 15 ? `<div class="row mt"><button type="button" class="btn soft sm" data-act="progShowAll">${UI.progAll ? "Son 15 kaydı göster" : `Tümünü göster (${entries.length})`}</button></div>` : ""}`
         : emptyBox("📈", "Henüz ölçüm veya gelişim kaydı yok. İstediğin alanları doldurarak başlayabilirsin.", `<button class="btn" data-act="progForm">+ İlk kaydı ekle</button>`)}</div>
     </div>`;
 }
@@ -3450,7 +3474,7 @@ function pageSettings() {
       <div class="card c12 tint-pink">
         <h3>🎨 Renk Paleti (5 Tema) &amp; Gece Modu</h3>
         <div class="row between">
-          <div class="row" style="gap:8px">${PALETTES.map(p => `<span class="chip ${(s.palette || (theme === "soft" ? "soft" : "rose")) === p.k ? "on" : ""}" data-act="setPalette" data-p="${p.k}">${p.e} ${p.n}</span>`).join("")}</div>
+          <div class="row" style="gap:8px">${PALETTES.map(p => `<span class="chip ${(s.palette || (theme === "soft" ? "soft" : "rose")) === p.k ? "on" : ""}" data-act="setPalette" data-p="${p.k}"><span style="display:inline-block;width:13px;height:13px;border-radius:50%;background:linear-gradient(135deg,${p.c1} 50%,${p.c2} 50%);border:1px solid rgba(0,0,0,.18);flex-shrink:0"></span>${p.e} ${p.n}</span>`).join("")}</div>
           <button type="button" class="btn ${s.darkMode ? "lav" : "soft"}" data-act="toggleDarkMode">${s.darkMode ? "☀️ Gündüz Moduna Geç" : "🌙 Yumuşak Gece Modu"}</button>
         </div>
       </div>
@@ -4123,7 +4147,11 @@ function addWater(ml, srcEl = null) {
   save(); render(); checkWeekBonus();
   const g = $("#glassBig") || $("#glassSm");
   if (g) { const drop = document.createElement("span"); drop.className = "drop-fx"; drop.textContent = "💧"; g.appendChild(drop); setTimeout(() => drop.remove(), 950); }
-  toast(msg);
+  toast(msg, 4500, () => {
+    d.water.pop();
+    S.garden.bank = Math.max(0, S.garden.bank - ml);
+    save(); render();
+  });
   setTimeout(checkMilestones, 900);
 }
 function checkRoutineDone(k, pos) {
@@ -4355,7 +4383,11 @@ document.addEventListener("click", ev => {
       toast("Rutin adımı silindi", 4800, () => { arr.splice(idx, 0, removed); save(); render(); });
       break;
     }
-    case "setPalette": S.settings.palette = ds.p || "rose"; save(); render(); toast("Tema paleti güncellendi 🎨"); break;
+    case "setPalette":
+      S.settings.palette = ds.p || "rose";
+      try { localStorage.setItem(THEME_STORAGE_KEY, S.settings.palette === "soft" ? "soft" : "classic"); } catch (e) {}
+      save(); render(); toast("Tema paleti güncellendi 🎨"); break;
+    case "progShowAll": UI.progAll = !UI.progAll; render(); break;
     case "toggleDarkMode": S.settings.darkMode = !S.settings.darkMode; save(); render(); break;
     case "toggleSchoolModule": S.settings.showSchool = !isSchoolModuleEnabled(); save(); render(); toast(S.settings.showSchool ? "Okul modülü açıldı 📚" : "Okul modülü gizlendi"); break;
     case "settingsTab": UI.settingsTab = ds.t || "appearance"; render(); break;
@@ -5529,6 +5561,19 @@ window.__bloomBack = function() {
   if (UI.page !== "home") { go("home"); return "handled"; }
   return "exit";
 };
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Escape") {
+    if ($("#modal")) { closeModal(); return; }
+    if (UI.moreNav) { UI.moreNav = false; renderMoreNavSheet(); return; }
+  }
+  if ((ev.key === "Enter" || ev.key === " ") && ev.target && ev.target.closest) {
+    const actEl = ev.target.closest("[data-act]");
+    if (actEl && actEl.tagName !== "BUTTON" && actEl.tagName !== "A" && actEl.tagName !== "INPUT" && actEl.tagName !== "SELECT" && actEl.tagName !== "TEXTAREA") {
+      ev.preventDefault();
+      actEl.click();
+    }
+  }
+});
 applyTheme(selectedTheme());
 init();
 </script>
