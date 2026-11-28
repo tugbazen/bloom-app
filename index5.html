@@ -4041,6 +4041,60 @@ function exWeekView(ws) {
       </div>
     </div>`;
 }
+const EXERCISE_PRESET_STYLES = {
+  balanced: { n: "Dengeli Haftalık Program", e: "⚖️" },
+  strength: { n: "Kuvvet & Kardiyo", e: "💪" },
+  gentle: { n: "Nazik Hareket & Mobilite", e: "🌿" }
+};
+function normalizedExerciseGender(g) {
+  return g === "male" ? "male" : g === "other" ? "other" : "female";
+}
+function exerciseProfileKey(prof) {
+  return `${ageGroupKeyFor(prof && prof.age)}:${normalizedExerciseGender(prof && prof.gender)}`;
+}
+function exercisePresetForProfile(age, gender, style = "balanced") {
+  const g = normalizedExerciseGender(gender);
+  const rec = typeof window.__bloomGetRecommendedExercise === "function" ? window.__bloomGetRecommendedExercise(age || 21, g) : null;
+  const basePlan = (rec && rec.plan) || (LEGACY_EXERCISE_PRESETS.balanced && LEGACY_EXERCISE_PRESETS.balanced.plan) || {1:[],2:[],3:[],4:[],5:[],6:[],7:[]};
+  if (style === "gentle") {
+    const softPlan = (LEGACY_EXERCISE_PRESETS.soft && LEGACY_EXERCISE_PRESETS.soft.plan) || basePlan;
+    return {
+      n: "Nazik Hareket & Mobilite",
+      e: "🌿",
+      d: "Eklemleri yormayan yürüyüş, esneme ve rahatlatıcı mobilite dengesi.",
+      plan: softPlan
+    };
+  }
+  if (style === "strength") {
+    const stPlan = {};
+    [1,2,3,4,5,6,7].forEach(d1 => {
+      stPlan[d1] = (basePlan[d1] || []).map(x => Object.assign({}, x, {
+        min: Math.min(60, Math.round((+x.min || 25) * 1.15)),
+        sets: x.sets || (x.type === "direnc" || x.type === "pilates" ? "3x12" : "")
+      }));
+    });
+    return {
+      n: "Kuvvet & Kardiyo",
+      e: "💪",
+      d: (rec && rec.exLabel ? rec.exLabel + " · " : "") + "Kuvvet ve dayanıklılık odaklı haftalık tempo.",
+      plan: stPlan
+    };
+  }
+  return {
+    n: "Dengeli Haftalık Program",
+    e: "⚖️",
+    d: (rec && rec.exLabel ? rec.exLabel + " · " : "") + "Yaşına ve profiline uygun dengeli haftalık hareket düzeni.",
+    plan: basePlan
+  };
+}
+function createExercisePlan(pr) {
+  const np = {1:[],2:[],3:[],4:[],5:[],6:[],7:[]};
+  const src = (pr && pr.plan) || {};
+  [1,2,3,4,5,6,7].forEach(i => {
+    np[i] = (src[i] || []).map(x => exItem(uid(), x.name, x.type || "yuruyus", x.min || 25, x.sets || "", x.note || ""));
+  });
+  return np;
+}
 function exPlanView() {
   const prof = curProfileInfo();
   const age = prof.age || 21, gender = normalizedExerciseGender(prof.gender);
