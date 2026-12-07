@@ -101,3 +101,22 @@ Günlük rutinler birbirinin kopyası değildir; günün temposuna ve kullanıc�
 `.github/workflows/pages.yml` workflow'u `main` dalına her push yapıldığında uygulamayı GitHub Pages'e yayınlar. İlk yayınlamada repository ayarlarında **Settings > Pages > Build and deployment > Source** bölümünü **GitHub Actions** olarak seçin. İsterseniz workflow'u **Actions** sekmesinden `workflow_dispatch` ile de elle çalıştırabilirsiniz.
 
 Yayınlanan sayfa `index.html` olarak sunulur; PWA'nın mevcut `index5.html` başlangıç adresi de korunur. Service worker (`sw.js`) ve `manifest.webmanifest` aynı dizinde yayınlandığından Pages alt yolunda da sorunsuz çalışır.
+
+### Sesli giriş ve okuma
+
+Günlük formunda veya dersin genel sekmesindeki not alanında hedefi seçip **Dinlemeyi başlat** ve **Dinlemeyi bitir** düğmelerini kullanın. Metin eklenebilir ya da alanın üzerine yazılabilir; günlük kaydedilmeden önce düzenlenir, ders notları mevcut davranışla otomatik kaydedilir. Alan kayıt sırasında değiştirilirse ses sonucu üzerine yazılmaz. Seçili alan **Seçili alanı oku** ile seslendirilir; hız değiştirilebilir ve okuma durdurulabilir.
+
+`cipetpet` 0.2.0, Duyu-small ile kayıt tamamlandıktan sonra sonuç üretir; canlı ara transkript sunmaz. Antalia Türkçe okur, Duyu Türkçe ve İngilizceyi tanır. Ses verisi uygulamanın sunucusuna gönderilmez; modeller cihazda çalışır. HTTPS/localhost, mikrofon izni, Web Audio ve Web Worker gerekir. Android WebView mikrofon izni bu depoda yapılandırılmadığından sesli giriş orada desteklenmeyebilir. İzin verilmezse veya destek yoksa normal metin girişi çalışır.
+
+Pages yayını `npm ci` ve `cipetpet pull` ile aynı kökte yaklaşık 77 MiB model/ONNX dosyasını oluşturur. Yerel statik sunum için Node 20+ ile:
+
+```sh
+npm ci --ignore-scripts
+npx --no-install cipetpet pull --dir cipetpet
+cp node_modules/cipetpet/dist/browser/cipetpet.min.js node_modules/cipetpet/dist/browser/worker.js cipetpet/
+python3 -m http.server 8000
+```
+
+`http://localhost:8000/index5.html` adresini açın. Paket ilk kullanımda indirilir; bağlantı yokken ancak gerekli dosyalar daha önce tarayıcı önbelleğine alınmışsa kullanılabilir. Modeller ve çalışma zamanı büyük olduğundan indirme, bellek ve depolama gereksinimleri cihazlara göre değişir; GitHub Pages çapraz-kaynak yalıtımı sağlamadığında ONNX tek iş parçacığında çalışır.
+
+`npm run test:voice` ses adaptörü ve metin aktarımını sınar. Tarayıcıda ayrıca izin reddi, boş kayıt, iptal, sayfadan ayrılma, alan değiştirme, okuma/durdurma ve ilk indirme sonrası çevrimdışı kullanım denenmelidir.

@@ -21,11 +21,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install speech library
+        run: npm ci --ignore-scripts
+
       - name: Prepare Pages artifact
         run: |
           mkdir _site
           cp index5.html _site/index.html
-          cp index5.html manifest.webmanifest sw.js icon.svg icon-maskable.svg onboarding.js _site/
+          cp index5.html manifest.webmanifest sw.js icon.svg icon-maskable.svg onboarding.js voice-ui.mjs voice-services.mjs _site/
+          npx --no-install cipetpet pull --dir _site/cipetpet
+          cp node_modules/cipetpet/dist/browser/cipetpet.min.js node_modules/cipetpet/dist/browser/worker.js _site/cipetpet/
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

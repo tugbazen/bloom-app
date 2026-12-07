@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="bloom-version" content="2.10.0">
+<meta name="bloom-version" content="2.10.1">
 <meta name="theme-color" content="#FCEAF1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -857,7 +857,7 @@ const BADGES = [
 /* ---------------- YARDIMCILAR ---------------- */
 const LS_KEY = "bloom_tugba_v1";
 const TIMER_KEY = "bloom_active_timer";
-const APP_VERSION = "2.10.0";
+const APP_VERSION = "2.10.1";
 const LEGACY_PRESET_COURSES = ["EKG Analizi","Acil Sağlık Hizmetleri","Acil Hasta Bakımı","Resüsitasyon","İleri Yaşam Desteği","Anatomi","Mesleki Uygulama","Temel Mesleki Beceriler"];
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -3109,7 +3109,7 @@ function courseDetail(c) {
     const gs = courseGradeSummary(c.id);
     body = `<div class="grid"><div class="card c7"><h3>📋 Ders bilgileri<span class="sp"></span><button class="btn soft sm" data-act="courseForm" data-id="${c.id}">✏️ Düzenle</button></h3>
         <div class="kv"><b>Öğretim görevlisi</b><span>${esc(c.instructor) || "—"}</span><b>Sınav tarihi</b><span>${c.examDate ? fmtLong(c.examDate) : "—"}</span><b>Açıklama</b><span>${esc(c.desc) || "—"}</span></div>
-        <div class="field mt"><label>📝 Ders notlarım (otomatik kaydedilir)</label><textarea data-chg="courseNotes" data-id="${c.id}" style="min-height:160px" placeholder="Önemli noktalar, hocanın vurguladıkları…">${esc(c.notes)}</textarea></div></div>
+        <div class="field mt" data-voice-scope="course"><label>📝 Ders notlarım (otomatik kaydedilir)</label><textarea data-chg="courseNotes" data-id="${c.id}" style="min-height:160px" placeholder="Önemli noktalar, hocanın vurguladıkları…">${esc(c.notes)}</textarea></div></div>
       <div class="card c5 tint-pink"><h3>📈 Özet</h3><div class="stats"><div class="stat"><b>${st.done}/${st.slides}</b><span>slayt tamam</span></div><div class="stat"><b>${st.review}</b><span>tekrar etmeliyim</span></div>
         <div class="stat"><b>${st.solved}</b><span>çözülen soru</span></div><div class="stat"><b>${st.solved ? Math.round((st.solved - st.wrong) / st.solved * 100) : 0}%</b><span>doğru oranı</span></div>
         <div class="stat"><b>${st.min}</b><span>dk çalışma</span></div><div class="stat"><b>${gs.avg !== null ? `${gs.avg} (${gs.letter.l})` : "—"}</b><span>not ortalaması</span></div></div>
@@ -3326,7 +3326,7 @@ function pageJournal() {
         <div class="lbl" style="margin-bottom:6px">Bu gün nasıl hissediyorsun?</div>
         ${moodPicker(k)}
         ${d.mood ? `<div class="note-soft mt">${MOOD_MSG[d.mood]}</div>` : ""}
-        <form data-form="journal" class="stack mt">
+        <form data-form="journal" class="stack mt" data-voice-scope="journal">
           <input type="hidden" name="k" value="${k}">
           <div class="field"><label>💭 Günün notu</label><textarea name="text" style="min-height:110px" placeholder="Aklından geçenleri serbestçe yaz…">${esc(j.text || "")}</textarea></div>
           <div class="row between"><span class="lbl">İsteğe bağlı sorular</span><button type="button" class="btn soft sm" data-act="toggleQ">${UI.showQ ? "Soruları gizle" : "Soruları göster"}</button></div>
@@ -5631,6 +5631,7 @@ document.addEventListener("keydown", ev => {
 applyTheme(selectedTheme());
 init();
 </script>
-  <script src="onboarding.js?v=2.10.0"></script>
+  <script src="onboarding.js?v=2.10.1"></script>
+  <script type="module" src="voice-ui.mjs"></script>
 </body>
 </html>
