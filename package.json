@@ -4,14 +4,18 @@
   "private": true,
   "description": "Bloom - Kişisel yaşam, rutin, cilt bakımı, beslenme, egzersiz ve üniversite çalışma uygulaması (Web + Android)",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:check": "node scripts/build.mjs --check",
     "dev": "node scripts/dev.mjs",
     "test": "node tests/bloom.test.js",
+    "test:voice": "node --test voice.test.mjs",
     "verify": "npm run build:check && npm test"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "cipetpet": "0.2.0"
+  }
 }

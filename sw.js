@@ -1,10 +1,12 @@
-const APP_VERSION = '2.10.0';
+const APP_VERSION = '2.10.1';
 const CACHE = 'bloom-v' + APP_VERSION;
 const ASSETS = [
   './',
   './index.html',
   './index5.html',
   './onboarding.js',
+  './voice-ui.mjs',
+  './voice-services.mjs',
   './manifest.webmanifest',
   './icon.svg',
   './icon-maskable.svg'
