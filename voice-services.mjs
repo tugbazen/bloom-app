@@ -54,7 +54,8 @@ export function createCipetpetServices(loadApi, baseUrl) {
     },
     synthesizer: {
       supported: () => !!((globalThis.AudioContext || globalThis.webkitAudioContext) && globalThis.Worker),
-      async speak(text, { signal, speed, onSpeaking }) {
+      async speak(text, { signal, speed, language = 'tr', onSpeaking }) {
+        if (language !== 'tr') throw new Error('Mevcut seslendirme modeli yalnızca Türkçe destekliyor.');
         const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
         const context = new Context();
         const ready = context.state === 'suspended' ? context.resume() : Promise.resolve();
@@ -106,6 +107,45 @@ export function mergeTranscript(existing, transcript, mode) {
   if (!text) return existing;
   if (mode === 'replace') return text;
   return existing ? `${existing}${/\s$/.test(existing) ? '' : ' '}${text}` : text;
+}
+
+export async function downloadVoiceModels({ serviceWorker = globalThis.navigator?.serviceWorker, onProgress = () => {} } = {}) {
+  if (!serviceWorker) throw new Error('Bu tarayıcı ses modellerini çevrimdışı saklamayı desteklemiyor.');
+  let readyTimeout;
+  const registration = await Promise.race([
+    serviceWorker.ready,
+    new Promise((resolve, reject) => {
+      readyTimeout = setTimeout(() => reject(new Error('Çevrimdışı bileşen hazır değil. Sayfayı yenileyip tekrar dene.')), 15000);
+    })
+  ]).finally(() => clearTimeout(readyTimeout));
+  const worker = registration.active || serviceWorker.controller;
+  if (!worker) throw new Error('Uygulama çevrimdışı bileşeni henüz hazır değil. Sayfayı yenileyip tekrar dene.');
+
+  const requestId = `voice-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => finish(new Error('Model indirme zaman aşımına uğradı. Bağlantını kontrol edip yeniden dene.')), 15 * 60 * 1000);
+    const finish = (error, result) => {
+      clearTimeout(timeout);
+      serviceWorker.removeEventListener('message', handleMessage);
+      if (error) reject(error);
+      else resolve(result);
+    };
+    const handleMessage = event => {
+      const message = event.data || {};
+      if (message.requestId !== requestId) return;
+      if (message.type === 'BLOOM_VOICE_CACHE_PROGRESS') onProgress(message);
+      if (message.type === 'BLOOM_VOICE_CACHE_COMPLETE') finish(null, message);
+      if (message.type === 'BLOOM_VOICE_CACHE_ERROR') {
+        finish(new Error(`${message.asset || 'Ses modeli'} indirilemedi: ${message.error || 'Bilinmeyen hata'}`));
+      }
+    };
+    serviceWorker.addEventListener('message', handleMessage);
+    try {
+      worker.postMessage({ type: 'CACHE_VOICE_MODELS', requestId });
+    } catch (error) {
+      finish(error);
+    }
+  });
 }
 
 export function voiceError(error) {

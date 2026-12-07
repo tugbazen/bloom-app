@@ -1,4 +1,4 @@
-import { createCipetpetServices, mergeTranscript, voiceError } from './voice-services.mjs';
+import { createCipetpetServices, downloadVoiceModels, mergeTranscript, voiceError } from './voice-services.mjs';
 
 const view = document.querySelector('#view');
 const assetBase = new URL('./', document.baseURI);
@@ -28,14 +28,12 @@ function createPanel(scope) {
   container.setAttribute('aria-label', 'Sesli giriş ve okuma');
   container.innerHTML = `
     <div class="row"><label>Ses hedefi <select class="voice-target" aria-label="Ses hedefi"></select></label>
-      <label>Aktarım <select class="voice-mode"><option value="append">Ekle</option><option value="replace">Üzerine yaz</option></select></label>
-      <label>Tanıma dili <select class="voice-language"><option value="tr">Türkçe</option><option value="en">İngilizce</option><option value="auto">Otomatik</option></select></label>
-      <label>Okuma hızı <select class="voice-speed"><option value="0.75">Yavaş</option><option value="0.95" selected>Normal</option><option value="1.2">Hızlı</option></select></label></div>
+      <label>Aktarım <select class="voice-mode"><option value="append">Ekle</option><option value="replace">Üzerine yaz</option></select></label></div>
     <div class="row mt-s"><button type="button" class="btn soft sm voice-record">🎙️ Dinlemeyi başlat</button>
       <button type="button" class="btn soft sm voice-stop" disabled>■ Dinlemeyi bitir</button>
       <button type="button" class="btn soft sm voice-read">🔊 Seçili alanı oku</button>
       <button type="button" class="btn soft sm voice-silence" disabled>■ Okumayı durdur</button></div>
-    <p class="tiny muted voice-status" role="status" aria-live="polite">Hazır. İlk kullanımda ses modelleri indirilir. Canlı ara metin desteklenmez; kayıt bitince metin düzenlenebilir.</p>`;
+    <p class="tiny muted voice-status" role="status" aria-live="polite">Hazır. Ses dili tercihleri Ayarlar &gt; Ses bölümünden değiştirilebilir. Canlı ara metin desteklenmez; kayıt bitince metin düzenlenebilir.</p>`;
   const target = container.querySelector('.voice-target');
   fields.forEach((field, index) => {
     const option = document.createElement('option');
@@ -121,7 +119,7 @@ function createPanel(scope) {
     try {
       const text = await services.recognizer.stop({
         signal: recognitionAbort.signal,
-        language: container.querySelector('.voice-language').value
+        language: document.documentElement.dataset.voiceSttLanguage || 'tr'
       });
       if (current !== sequence) return;
       if (!text.trim()) {
@@ -167,7 +165,8 @@ function createPanel(scope) {
       }
       await services.synthesizer.speak(text, {
         signal: controller.signal,
-        speed: Number(container.querySelector('.voice-speed').value),
+        language: document.documentElement.dataset.voiceTtsLanguage || 'tr',
+        speed: Number(document.documentElement.dataset.voiceSpeed) || 0.95,
         onSpeaking: () => { speech = 'speaking'; update('Seslendiriliyor…'); }
       });
       if (controller.signal.aborted) return;
@@ -198,6 +197,34 @@ function syncPanel() {
 }
 
 if (view) {
+  view.addEventListener('click', async event => {
+    const button = event.target instanceof Element ? event.target.closest('[data-voice-download]') : null;
+    if (!button || button.disabled) return;
+    const status = view.querySelector('#voiceModelStatus');
+    const progress = view.querySelector('#voiceModelProgress');
+    button.disabled = true;
+    progress.value = 0;
+    status.textContent = 'Ses modelleri hazırlanıyor…';
+    try {
+      await downloadVoiceModels({
+        onProgress: ({ asset, completed, total, loadedBytes, totalBytes, cached, completedAsset }) => {
+          const name = asset.split('/').pop();
+          if (cached || loadedBytes === 0 || completedAsset) {
+            status.textContent = cached || completedAsset
+              ? `Hazır: ${name} (${completed}/${total})`
+              : `İndiriliyor: ${name} (${completed + 1}/${total})`;
+          }
+          progress.value = totalBytes ? Math.min(100, Math.round(loadedBytes / totalBytes * 100)) : (cached || completedAsset ? 100 : 0);
+        }
+      });
+      progress.value = 100;
+      status.textContent = 'Ses modelleri indirildi; çevrimdışı kullanım için hazır.';
+    } catch (error) {
+      status.textContent = error.message || 'Ses modelleri indirilemedi.';
+    } finally {
+      button.disabled = false;
+    }
+  });
   new MutationObserver(syncPanel).observe(view, { childList: true, subtree: true });
   syncPanel();
   document.addEventListener('visibilitychange', () => {
