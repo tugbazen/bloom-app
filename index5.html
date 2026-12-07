@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="bloom-version" content="2.10.1">
+<meta name="bloom-version" content="2.10.2">
 <meta name="theme-color" content="#FCEAF1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -857,7 +857,7 @@ const BADGES = [
 /* ---------------- YARDIMCILAR ---------------- */
 const LS_KEY = "bloom_tugba_v1";
 const TIMER_KEY = "bloom_active_timer";
-const APP_VERSION = "2.10.1";
+const APP_VERSION = "2.10.2";
 const LEGACY_PRESET_COURSES = ["EKG Analizi","Acil Sağlık Hizmetleri","Acil Hasta Bakımı","Resüsitasyon","İleri Yaşam Desteği","Anatomi","Mesleki Uygulama","Temel Mesleki Beceriler"];
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -892,7 +892,7 @@ const exItem = (id, name, type = "yuruyus", min = 25, sets = "", note = "") => (
 function defaults() {
   return {
     version: 1, created: today(),
-    settings: {waterGoal: 2000, passGrade: 60, schoolDays: [1,2,3,4,5], meds: [], foodLikes: "", foodDislikes: "", gardenTheme: "auto", palette: "soft", darkMode: false, notify: false, notifyEvery: 2, aiKey: "", aiModel: "gemini-2.5-flash"},
+    settings: {waterGoal: 2000, passGrade: 60, schoolDays: [1,2,3,4,5], meds: [], foodLikes: "", foodDislikes: "", gardenTheme: "auto", palette: "soft", darkMode: false, notify: false, notifyEvery: 2, aiKey: "", aiModel: "gemini-2.5-flash", voiceSttLanguage: "tr", voiceTtsLanguage: "tr", voiceSpeed: 0.95},
     routines: {
       school: [
         r("Uyan & 1 büyük bardak su iç",1,"07:30"),
@@ -1007,6 +1007,9 @@ function merge(d, p) {
   ["settings","garden","xp","routines","skincare"].forEach(k => o[k] = Object.assign({}, d[k], p[k] || {}));
   if (o.settings.passGrade === undefined || o.settings.passGrade === null || isNaN(+o.settings.passGrade)) o.settings.passGrade = 60;
   if (!o.settings.aiModel) o.settings.aiModel = d.settings.aiModel;
+  if (!["tr", "en", "auto"].includes(o.settings.voiceSttLanguage)) o.settings.voiceSttLanguage = d.settings.voiceSttLanguage;
+  if (o.settings.voiceTtsLanguage !== "tr") o.settings.voiceTtsLanguage = d.settings.voiceTtsLanguage;
+  if (!["0.75", "0.95", "1.2"].includes(String(o.settings.voiceSpeed))) o.settings.voiceSpeed = d.settings.voiceSpeed;
   if (!Array.isArray(o.settings.schoolDays)) o.settings.schoolDays = d.settings.schoolDays;
   if (!Array.isArray(o.settings.meds)) o.settings.meds = [];
   ["school","off","evening"].forEach(k => { if (!Array.isArray(o.routines[k]) || !o.routines[k].length) o.routines[k] = d.routines[k]; });
@@ -1485,6 +1488,9 @@ function applyTheme() {
 let lastPage = null;
 function render() {
   applyTheme();
+  document.documentElement.dataset.voiceSttLanguage = S.settings.voiceSttLanguage || "tr";
+  document.documentElement.dataset.voiceTtsLanguage = S.settings.voiceTtsLanguage || "tr";
+  document.documentElement.dataset.voiceSpeed = String(S.settings.voiceSpeed || 0.95);
   const fn = PAGES[UI.page] || PAGES.home;
   const v = $("#view"); v.innerHTML = fn();
   if (UI.page === "home" && UI.homeTab === "today") {
@@ -3460,13 +3466,48 @@ function openWeekReport(ws = weekStart(today())) {
 }
 
 /* ---------------- AYARLAR ---------------- */
+function voiceSettingsHTML(s) {
+  return `<div class="card c12 tint-lav">
+    <h3>🎙️ Sesli not &amp; seslendirme</h3>
+    <p class="small muted mb">Tercihler bu cihazda saklanır. Modeller yaklaşık 77 MiB yer kaplar; indirildikten sonra çevrimdışı kullanılabilir.</p>
+    <form data-form="voiceSettings" class="stack">
+      <div class="row">
+        <div class="field grow"><label>Konuşma tanıma dili</label>
+          <select name="voiceSttLanguage">
+            <option value="tr" ${s.voiceSttLanguage === "tr" ? "selected" : ""}>Türkçe</option>
+            <option value="en" ${s.voiceSttLanguage === "en" ? "selected" : ""}>İngilizce</option>
+            <option value="auto" ${s.voiceSttLanguage === "auto" ? "selected" : ""}>Otomatik algıla</option>
+          </select>
+        </div>
+        <div class="field grow"><label>Seslendirme dili</label>
+          <select name="voiceTtsLanguage"><option value="tr" selected>Türkçe (mevcut model)</option></select>
+          <span class="tiny muted">Antalia modeli şu anda yalnızca Türkçe seslendiriyor.</span>
+        </div>
+        <div class="field grow"><label>Seslendirme hızı</label>
+          <select name="voiceSpeed">
+            <option value="0.75" ${String(s.voiceSpeed) === "0.75" ? "selected" : ""}>Yavaş</option>
+            <option value="0.95" ${String(s.voiceSpeed) === "0.95" ? "selected" : ""}>Normal</option>
+            <option value="1.2" ${String(s.voiceSpeed) === "1.2" ? "selected" : ""}>Hızlı</option>
+          </select>
+        </div>
+        <button class="btn lav sm" type="submit" style="align-self:flex-end">Ses tercihlerini kaydet</button>
+      </div>
+    </form>
+    <div class="row mt-s">
+      <button type="button" class="btn soft" data-voice-download>⬇️ Ses modellerini indir (STT + TTS)</button>
+      <progress id="voiceModelProgress" max="100" value="0" aria-label="Geçerli model dosyasının indirme ilerlemesi"></progress>
+      <span id="voiceModelStatus" class="tiny muted" role="status" aria-live="polite">Model dosyaları büyük olduğundan indirme isteğe bağlıdır.</span>
+    </div>
+  </div>`;
+}
 function pageSettings() {
   const s = S.settings, dt = dayTypeMeta(), theme = selectedTheme(), prof = curProfileInfo();
-  const sTab = UI.settingsTab === "prefs" || UI.settingsTab === "data" ? UI.settingsTab : "appearance";
+  const sTab = ["prefs", "voice", "data"].includes(UI.settingsTab) ? UI.settingsTab : "appearance";
   return `<div class="page-head"><div><h1>Ayarlar ⚙️</h1><p>Uygulamayı kendi düzenine göre kişiselleştir.</p></div></div>
     <div class="tabs">
       <div class="tab ${sTab === "appearance" ? "active" : ""}" data-act="settingsTab" data-t="appearance">🎨 Görünüm &amp; Profil</div>
       <div class="tab ${sTab === "prefs" ? "active" : ""}" data-act="settingsTab" data-t="prefs">⚙️ Rutinler &amp; Tercihler</div>
+      <div class="tab ${sTab === "voice" ? "active" : ""}" data-act="settingsTab" data-t="voice">🎙️ Ses</div>
       <div class="tab ${sTab === "data" ? "active" : ""}" data-act="settingsTab" data-t="data">💾 Veri &amp; Yedek</div>
     </div>
     <div class="grid">
@@ -3486,7 +3527,7 @@ function pageSettings() {
           <button class="btn soft" data-act="showWelcome">🌷 Açılış ekranını gör</button>
         </div>
       </div>
-      ` : sTab === "prefs" ? `
+      ` : sTab === "voice" ? voiceSettingsHTML(s) : sTab === "prefs" ? `
       <div class="card c6">
         <h3>${esc(dt.settingsHeading)}</h3>
         <p class="small muted mb">${esc(dt.settingsDesc)}</p>
@@ -5105,6 +5146,14 @@ document.addEventListener("submit", ev => {
       if (S.settings.notify && typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission();
       toast("Hatırlatıcı tercihleri kaydedildi 🔔"); break;
     }
+    case "voiceSettings": {
+      const sttLanguage = fd.get("voiceSttLanguage");
+      const speed = fd.get("voiceSpeed");
+      S.settings.voiceSttLanguage = ["tr", "en", "auto"].includes(sttLanguage) ? sttLanguage : "tr";
+      S.settings.voiceTtsLanguage = "tr";
+      S.settings.voiceSpeed = ["0.75", "0.95", "1.2"].includes(speed) ? +speed : 0.95;
+      save(); render(); toast("Ses tercihleri kaydedildi 🎙️"); break;
+    }
     case "passGrade": {
       const v = Math.max(1, Math.min(100, +fd.get("passGrade") || 60));
       S.settings.passGrade = v; save(); render(); toast(`Geçme notun ${v} olarak kaydedildi 🎯`); break;
@@ -5631,7 +5680,7 @@ document.addEventListener("keydown", ev => {
 applyTheme(selectedTheme());
 init();
 </script>
-  <script src="onboarding.js?v=2.10.1"></script>
+  <script src="onboarding.js?v=2.10.2"></script>
   <script type="module" src="voice-ui.mjs"></script>
 </body>
 </html>

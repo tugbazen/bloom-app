@@ -104,9 +104,9 @@ Yayınlanan sayfa `index.html` olarak sunulur; PWA'nın mevcut `index5.html` ba�
 
 ### Sesli giriş ve okuma
 
-Günlük formunda veya dersin genel sekmesindeki not alanında hedefi seçip **Dinlemeyi başlat** ve **Dinlemeyi bitir** düğmelerini kullanın. Metin eklenebilir ya da alanın üzerine yazılabilir; günlük kaydedilmeden önce düzenlenir, ders notları mevcut davranışla otomatik kaydedilir. Alan kayıt sırasında değiştirilirse ses sonucu üzerine yazılmaz. Seçili alan **Seçili alanı oku** ile seslendirilir; hız değiştirilebilir ve okuma durdurulabilir.
+**Ayarlar → Ses** bölümünden STT tanıma dilini, seslendirme dilini ve okuma hızını kaydedebilir, iki modeli ve çalışma zamanı dosyalarını çevrimdışı kullanım için indirebilirsiniz. İndirme ilerlemesi bu bölümde görünür; dosyalar sürümler arası korunan PWA önbelleğinde saklanır (tarayıcı depolama alanı temizlenirse tekrar indirmek gerekir). Günlük formunda veya dersin genel sekmesindeki not alanında hedefi seçip **Dinlemeyi başlat** ve **Dinlemeyi bitir** düğmelerini kullanın. Metin eklenebilir ya da alanın üzerine yazılabilir; günlük kaydedilmeden önce düzenlenir, ders notları mevcut davranışla otomatik kaydedilir. Alan kayıt sırasında değiştirilirse ses sonucu üzerine yazılmaz. Seçili alan **Seçili alanı oku** ile seslendirilir; oynatma kontrolü not alanının yanındadır.
 
-`cipetpet` 0.2.0, Duyu-small ile kayıt tamamlandıktan sonra sonuç üretir; canlı ara transkript sunmaz. Antalia Türkçe okur, Duyu Türkçe ve İngilizceyi tanır. Ses verisi uygulamanın sunucusuna gönderilmez; modeller cihazda çalışır. HTTPS/localhost, mikrofon izni, Web Audio ve Web Worker gerekir. Android WebView mikrofon izni bu depoda yapılandırılmadığından sesli giriş orada desteklenmeyebilir. İzin verilmezse veya destek yoksa normal metin girişi çalışır.
+`cipetpet` 0.2.0, Duyu-small ile kayıt tamamlandıktan sonra sonuç üretir; canlı ara transkript sunmaz. Antalia mevcut modelde yalnızca Türkçe okur; dil tercihi gelecekteki model seçenekleri için saklanır. Duyu Türkçe ve İngilizceyi tanır. Ses verisi uygulamanın sunucusuna gönderilmez; modeller cihazda çalışır. HTTPS/localhost, mikrofon izni, Web Audio ve Web Worker gerekir. Android WebView mikrofon izni bu depoda yapılandırılmadığından sesli giriş orada desteklenmeyebilir. İzin verilmezse veya destek yoksa normal metin girişi çalışır.
 
 Pages yayını `npm ci` ve `cipetpet pull` ile aynı kökte yaklaşık 77 MiB model/ONNX dosyasını oluşturur. Yerel statik sunum için Node 20+ ile:
 
@@ -117,6 +117,6 @@ cp node_modules/cipetpet/dist/browser/cipetpet.min.js node_modules/cipetpet/dist
 python3 -m http.server 8000
 ```
 
-`http://localhost:8000/index5.html` adresini açın. Paket ilk kullanımda indirilir; bağlantı yokken ancak gerekli dosyalar daha önce tarayıcı önbelleğine alınmışsa kullanılabilir. Modeller ve çalışma zamanı büyük olduğundan indirme, bellek ve depolama gereksinimleri cihazlara göre değişir; GitHub Pages çapraz-kaynak yalıtımı sağlamadığında ONNX tek iş parçacığında çalışır.
+`http://localhost:8000/index5.html` adresini açın. Modeller ilk kullanımda indirilebilir veya Ayarlar'daki indirme düğmesiyle önceden önbelleğe alınabilir. Modeller ve çalışma zamanı büyük olduğundan indirme, bellek ve depolama gereksinimleri cihazlara göre değişir; GitHub Pages çapraz-kaynak yalıtımı sağlamadığında ONNX tek iş parçacığında çalışır.
 
 `npm run test:voice` ses adaptörü ve metin aktarımını sınar. Tarayıcıda ayrıca izin reddi, boş kayıt, iptal, sayfadan ayrılma, alan değiştirme, okuma/durdurma ve ilk indirme sonrası çevrimdışı kullanım denenmelidir.

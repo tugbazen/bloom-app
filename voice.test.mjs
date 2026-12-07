@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCipetpetServices, mergeTranscript, voiceError } from './voice-services.mjs';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { createCipetpetServices, downloadVoiceModels, mergeTranscript, voiceError } from './voice-services.mjs';
 
 test('transcript modes preserve existing text and ignore empty results', () => {
   assert.equal(mergeTranscript('Merhaba', ' dünya ', 'append'), 'Merhaba dünya');
@@ -65,6 +67,93 @@ test('synthesis plays with a gesture-created context and disposes resources', as
     const { synthesizer } = createCipetpetServices(async () => api, 'https://example.test/app/');
     await synthesizer.speak('Merhaba', {
       signal: new AbortController().signal, speed: 0.95, onSpeaking: () => { speaking = true; }
+    });
+
+    test('model download reports cache progress and resolves on completion', async () => {
+      const listeners = new Set();
+      const messages = [];
+      const serviceWorker = {
+        ready: Promise.resolve({
+          active: {
+            postMessage({ requestId }) {
+              queueMicrotask(() => {
+                for (const listener of listeners) {
+                  const progress = { type: 'BLOOM_VOICE_CACHE_PROGRESS', requestId, completed: 1, total: 6, asset: 'cipetpet/model.cpet' };
+                  listener({ data: progress });
+                  messages.push(progress);
+                  listener({ data: { type: 'BLOOM_VOICE_CACHE_COMPLETE', requestId, completed: 6, total: 6 } });
+                }
+              });
+            }
+          }
+        }),
+        addEventListener(type, listener) { if (type === 'message') listeners.add(listener); },
+        removeEventListener(type, listener) { if (type === 'message') listeners.delete(listener); }
+      };
+      const result = await downloadVoiceModels({ serviceWorker, onProgress: progress => messages.push(progress) });
+      assert.equal(result.completed, 6);
+      assert.equal(messages.length, 2);
+      assert.equal(listeners.size, 0);
+    });
+
+    test('TTS rejects a language unsupported by the Turkish model', async () => {
+      const previous = globalThis.AudioContext;
+      globalThis.AudioContext = class { state = 'running'; };
+      try {
+        const { synthesizer } = createCipetpetServices(async () => ({}), 'https://example.test/app/');
+        await assert.rejects(
+          synthesizer.speak('Hello', { signal: new AbortController().signal, language: 'en' }),
+          /yalnızca Türkçe/
+        );
+      } finally {
+        globalThis.AudioContext = previous;
+      }
+    });
+
+    test('service worker streams and caches the allowlisted voice assets', async () => {
+      const handlers = {};
+      const cacheEntries = new Map();
+      const messages = [];
+      let fetchCount = 0;
+      const cache = {
+        async match(url) { return cacheEntries.get(String(url))?.clone(); },
+        async put(url, response) {
+          cacheEntries.set(String(url), new Response(await response.arrayBuffer(), { headers: response.headers }));
+        }
+      };
+      const context = {
+        self: {
+          registration: { scope: 'https://example.test/bloom-app/' },
+          addEventListener(type, handler) { handlers[type] = handler; },
+          skipWaiting() {}
+        },
+        caches: {
+          async open() { return cache; },
+          async keys() { return ['bloom-voice-assets-v1']; },
+          async delete() {}
+        },
+        fetch: async () => {
+          fetchCount++;
+          return new Response(new Uint8Array([1, 2, 3]), { headers: { 'Content-Length': '3' } });
+        },
+        URL,
+        Response,
+        ReadableStream,
+        Promise,
+        console
+      };
+      vm.runInNewContext(readFileSync(new URL('./sw.js', import.meta.url), 'utf8'), context);
+      let operation;
+      handlers.message({
+        data: { type: 'CACHE_VOICE_MODELS', requestId: 'test-download' },
+        source: { postMessage: message => messages.push(message) },
+        waitUntil: promise => { operation = promise; }
+      });
+      await operation;
+      assert.equal(fetchCount, 6);
+      assert.equal(cacheEntries.size, 6);
+      assert.equal(messages.at(-1).type, 'BLOOM_VOICE_CACHE_COMPLETE');
+      assert.equal(messages.at(-1).completed, 6);
     });
     assert.ok(disposed && closed && speaking);
   } finally {

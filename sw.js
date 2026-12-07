@@ -1,5 +1,6 @@
-const APP_VERSION = '2.10.1';
+const APP_VERSION = '2.10.2';
 const CACHE = 'bloom-v' + APP_VERSION;
+const VOICE_CACHE = 'bloom-voice-assets-v1';
 const ASSETS = [
   './',
   './index.html',
@@ -11,6 +12,71 @@ const ASSETS = [
   './icon.svg',
   './icon-maskable.svg'
 ];
+const VOICE_ASSETS = [
+  'cipetpet/cipetpet.min.js',
+  'cipetpet/worker.js',
+  'cipetpet/antalia-mini-int8.cpet',
+  'cipetpet/duyu-small-int8.cpet',
+  'cipetpet/ort/ort-wasm-simd-threaded.mjs',
+  'cipetpet/ort/ort-wasm-simd-threaded.wasm'
+];
+
+async function cacheVoiceAssets(source, requestId) {
+  const cache = await caches.open(VOICE_CACHE);
+  const total = VOICE_ASSETS.length;
+  let completed = 0;
+  const report = (type, details = {}) => source?.postMessage({ type, requestId, completed, total, ...details });
+
+  for (const asset of VOICE_ASSETS) {
+    const url = new URL(asset, self.registration.scope).href;
+    try {
+      if (await cache.match(url)) {
+        completed++;
+        report('BLOOM_VOICE_CACHE_PROGRESS', { asset, loadedBytes: 1, totalBytes: 1, cached: true });
+        continue;
+      }
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const reader = response.body?.getReader();
+      const totalBytes = Number(response.headers.get('Content-Length')) || 0;
+      let loadedBytes = 0;
+      let lastReport = 0;
+      report('BLOOM_VOICE_CACHE_PROGRESS', { asset, loadedBytes, totalBytes });
+      const body = reader ? new ReadableStream({
+        async pull(controller) {
+          try {
+            const chunk = await reader.read();
+            if (chunk.done) {
+              controller.close();
+              report('BLOOM_VOICE_CACHE_PROGRESS', { asset, loadedBytes, totalBytes });
+              return;
+            }
+            loadedBytes += chunk.value.byteLength;
+            if (loadedBytes - lastReport >= 1024 * 1024) {
+              lastReport = loadedBytes;
+              report('BLOOM_VOICE_CACHE_PROGRESS', { asset, loadedBytes, totalBytes });
+            }
+            controller.enqueue(chunk.value);
+          } catch (error) {
+            controller.error(error);
+          }
+        },
+        cancel(reason) {
+          return reader.cancel(reason);
+        }
+      }) : null;
+      await cache.put(url, body
+        ? new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers })
+        : response);
+      completed++;
+      report('BLOOM_VOICE_CACHE_PROGRESS', { asset, loadedBytes, totalBytes, completedAsset: true });
+    } catch (error) {
+      report('BLOOM_VOICE_CACHE_ERROR', { asset, error: error.message || 'İndirme başarısız.' });
+      return;
+    }
+  }
+  report('BLOOM_VOICE_CACHE_COMPLETE');
+}
 
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -30,7 +96,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== VOICE_CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
       .then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
       .then(clients => {
@@ -47,6 +113,8 @@ self.addEventListener('message', e => {
     self.skipWaiting();
   } else if (data.type === 'CLEAR_CACHE') {
     e.waitUntil(caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))));
+  } else if (data.type === 'CACHE_VOICE_MODELS' && typeof data.requestId === 'string') {
+    e.waitUntil(cacheVoiceAssets(e.source, data.requestId));
   }
 });
 
@@ -68,7 +136,8 @@ self.addEventListener('fetch', e => {
         .then(res => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE).then(c => {
+            const cacheName = url.pathname.includes('/cipetpet/') ? VOICE_CACHE : CACHE;
+            caches.open(cacheName).then(c => {
               c.put(req, copy.clone()).catch(() => {});
               if (isHtml) {
                 c.put('./index5.html', copy.clone()).catch(() => {});
